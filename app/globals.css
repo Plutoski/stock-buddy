@@ -477,3 +477,19 @@ button, input, summary { font: inherit; color: inherit; }
   .layout.view-stocks, .layout.view-ask { padding-top: 1.25rem; }
 }
 @media (min-width: 900px) { .tabbar { display: none; } }
+
+/* ---- Gap alerts ---- */
+.alert-card h2 { margin-bottom: 0.5rem; }
+.alert-card .choice { border: 0; padding: 0; margin: 0.6rem 0 0.2rem; min-width: 0; }
+.alert-card .choice legend { font-weight: 600; padding: 0; }
+.alert-card .chips { margin: 0.45rem 0 0.3rem; }
+.alert-card > .btn, .alert-card .row { margin-top: 0.6rem; align-items: center; }
+.alert-fired { background: var(--ok-bg); color: var(--ok); padding: 0.7rem 0.85rem; border-radius: var(--r-sm); font-weight: 550; margin: 0; }
+.btn-sm { min-height: 36px; padding: 0.3rem 0.85rem; font-size: 0.9rem; }
+.fired-alerts { display: grid; gap: 0.5rem; margin-top: 0.75rem; position: sticky; top: 76px; z-index: 15; } /* stays in view under the top bar */
+.fired-alert { box-shadow: 0 6px 20px rgba(0, 20, 60, 0.12); }
+.fired-alert {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  background: var(--ok-bg); color: var(--ok); border-radius: var(--r-sm); padding: 0.6rem 0.85rem;
+}
+.fired-alert p { margin: 0; }

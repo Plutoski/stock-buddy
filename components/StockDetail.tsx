@@ -13,6 +13,7 @@ import { ShareRow } from "./ShareRow.tsx";
 import { StockIcon, GapPill } from "./StockList.tsx";
 import { gapSentence, type LivePrice } from "@/lib/pricing.ts";
 import { GapMeter } from "./landing/GapMeter.tsx";
+import { GapAlertSetter } from "./GapAlert.tsx";
 
 export function StockDetail({ stock, market, liveData, onBack, livePrice, priceLoading, initialTab = "buy", order }: {
   stock: Stock; market: MarketStatus; liveData: boolean; onBack: () => void;
@@ -103,6 +104,8 @@ export function StockDetail({ stock, market, liveData, onBack, livePrice, priceL
         </div>
         <Chat stock={stock} />
       </div>
+
+      {liveData && <GapAlertSetter stock={stock} livePrice={livePrice} />}
 
       <section className="card share-card">
         <h2>Share {stock.ticker}</h2>

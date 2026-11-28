@@ -3,6 +3,7 @@
 // KV_REST_API_URL and KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / _TOKEN) automatically.
 import type { ProofRecord } from "./proof.ts";
 import { refCodeFor } from "./referral.ts";
+import type { GapAlert } from "./alerts.ts";
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -107,4 +108,37 @@ export async function rememberBuilt(wallet: string, calldata: string): Promise<v
 
 export async function builtFor(wallet: string): Promise<string[]> {
   return ((await redis(["LRANGE", builtKey(wallet), 0, 19])) as string[] | null) || [];
+}
+
+// ---- Gap alerts (see lib/alerts.ts) ----
+// One hash holds every alert by id; a set per browser lists that browser's alert ids.
+const ALERTS = "stockbuddy:alerts";
+const deviceAlerts = (device: string) => `stockbuddy:alerts:dev:${device}`;
+const parseAlerts = (raw: (string | null)[] | null): GapAlert[] =>
+  (raw || []).flatMap((s) => { try { return s ? [JSON.parse(s) as GapAlert] : []; } catch { return []; } });
+
+export async function listAlerts(device: string): Promise<GapAlert[]> {
+  const ids = ((await redis(["SMEMBERS", deviceAlerts(device)], 2000)) as string[] | null) || [];
+  if (!ids.length) return [];
+  return parseAlerts((await redis(["HMGET", ALERTS, ...ids], 2000)) as (string | null)[]);
+}
+
+export async function allAlerts(): Promise<GapAlert[]> {
+  const flat = ((await redis(["HGETALL", ALERTS], 4000)) as string[] | null) || [];
+  return parseAlerts(flat.filter((_, i) => i % 2 === 1));
+}
+
+export async function countAllAlerts(): Promise<number> { return Number(await redis(["HLEN", ALERTS], 1500)); }
+
+/** Save a new alert or an update to one (for example, when it fires). */
+export async function putAlert(a: GapAlert): Promise<void> {
+  await redis(["HSET", ALERTS, a.id, JSON.stringify(a)], 2000);
+  await redis(["SADD", deviceAlerts(a.device), a.id], 2000);
+}
+
+export async function deleteAlert(device: string, id: string): Promise<boolean> {
+  // Only the browser that made an alert can remove it.
+  const removed = Number(await redis(["SREM", deviceAlerts(device), id], 2000)) === 1;
+  if (removed) await redis(["HDEL", ALERTS, id], 2000);
+  return removed;
 }

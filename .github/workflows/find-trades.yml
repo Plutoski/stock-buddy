@@ -1,7 +1,7 @@
 # Every 10 minutes, ask the live app to look for Stock Buddy trades on Base that weren't
-# reported by the browser (for example, because the visitor closed the tab).
+# reported by the browser (for example, because the visitor closed the tab), and check gap alerts.
 # GitHub may run scheduled jobs a few minutes late; that is fine here.
-name: Find trades and refresh prices
+name: Find trades, check alerts and refresh prices
 on:
   schedule:
     - cron: "*/10 * * * *"
@@ -13,6 +13,9 @@ jobs:
     steps:
       - name: Run the trade finder
         run: curl -fsS --max-time 60 "https://stock-buddy-gnt7.vercel.app/api/scan"
+      # Check every gap alert against live prices, so alerts fire while their owners are away.
+      - name: Check gap alerts
+        run: curl -fsS --max-time 60 "https://stock-buddy-gnt7.vercel.app/api/alerts/check" || true
       # Keep the cached stock list and prices fresh, so visitors never wait for Coinbase or KyberSwap.
       - name: Refresh cached prices
         run: |

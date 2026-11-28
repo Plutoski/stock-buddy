@@ -159,7 +159,8 @@ export function Faq() {
     { q: "What does it cost?", a: "Stock Buddy charges nothing. You pay the network fee, usually under one cent, and the trading price on Base, which can be above or below the official price. Stock Buddy shows both before you approve." },
     { q: "Can I sell later?", a: "Yes. Open the stock, choose Sell, and pick 25%, 50%, all, or an exact amount. You get USDC back in the same wallet." },
     { q: "Does Stock Buddy tell me what to buy?", a: "No. It explains what a token is, what it costs right now and how the price gap works. Decisions are yours, and prices can go down as well as up." },
-    { q: "Is the chat an AI?", a: `The chat understands requests like "buy $5 of Apple" and "sell all my Tesla", gets live prices, and prepares the order. It answers common questions with fixed answers written in advance, so it doesn't make things up.` },
+    { q: "Is the chat an AI?", a: `It's an agent built on rules, not a general chatbot. It understands requests like "buy $5 of Apple", "sell all my Tesla" and "alert me when NVDA is within 1%". It gets live prices, prepares orders and sets gap alerts. Questions get answers written in advance, so it doesn't make things up.` },
+    { q: "What is a gap alert?", a: "You pick a stock and how close to the official price you want to buy. Stock Buddy checks the price on Base every 10 minutes, even with the page closed. When the gap is within your limit, it gets your buy ready and shows it the next time you open Stock Buddy. You still review and approve the buy. Alerts last 7 days and need no sign-up." },
   ];
   return (
     <section className="band band-alt" id="faq" aria-labelledby="faq-h">

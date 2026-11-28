@@ -8,8 +8,10 @@ import { useOrders } from "./OrderContext.tsx";
 import { TradeCard } from "./TradeCard.tsx";
 import { PriceCard } from "./PriceCard.tsx";
 import { Logo } from "./Logo.tsx";
+import { GapAlertSetter } from "./GapAlert.tsx";
+import { parseAlertRequest } from "@/lib/alerts.ts";
 
-interface Msg { role: "user" | "assistant"; content: string; intent?: TradeIntent; price?: Stock }
+interface Msg { role: "user" | "assistant"; content: string; intent?: TradeIntent; price?: Stock; alert?: { stock: Stock; maxGap: number; usdc: number } }
 
 const GENERAL = [
   "What is a tokenized stock?",
@@ -48,8 +50,8 @@ export function Chat({ stock, history }: { stock?: Stock; history?: [Msg[], (m: 
   }, [messages]);
 
   const suggestions = stock
-    ? [`What is the price of ${stock.ticker}?`, `Buy $5 of ${stock.ticker}`, `What does 1 ${stock.symbol} mean?`, "Why is the price different at night?"]
-    : ["What is the price of NVDA?", "Buy $5 of NVIDIA", ...GENERAL];
+    ? [`What is the price of ${stock.ticker}?`, `Buy $5 of ${stock.ticker}`, `Watch ${stock.ticker} for a gap under 1%`, `What does 1 ${stock.symbol} mean?`]
+    : ["What is the price of NVDA?", "Buy $5 of NVIDIA", "Alert me when NVDA is within 1%", ...GENERAL];
 
   async function send(text: string) {
     const q = text.trim();
@@ -66,6 +68,15 @@ export function Chat({ stock, history }: { stock?: Stock; history?: [Msg[], (m: 
     // Trade requests ("buy $5 of NVIDIA", "sell half my google") are handled right here:
     // the agent researches a live quote and prepares the order.
     {
+      // Alert requests ("alert me when NVDA is within 1%", "watch tesla"): the agent offers to watch the gap.
+      const ar = parseAlertRequest(q, stocks, stock);
+      if (ar) {
+        setMessages([...next, ar.kind === "alert"
+          ? { role: "assistant", content: `[alert for ${ar.stock.ticker}]`, alert: ar }
+          : { role: "assistant", content: `Tell me which stock to watch, like "alert me when NVDA is within 1% of the official price".` }]);
+        if (ar.kind === "alert") setMode("agent");
+        return;
+      }
       const intent = parseTradeIntent(q, stocks, stock);
       if (intent) {
         setMessages([...next, { role: "assistant", content: `[prepared ${intent.side} order]`, intent }]);
@@ -89,7 +100,7 @@ export function Chat({ stock, history }: { stock?: Stock; history?: [Msg[], (m: 
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: next.filter((m) => !m.intent && !m.price), stockAddress: stock?.address }),
+        body: JSON.stringify({ messages: next.filter((m) => !m.intent && !m.price && !m.alert), stockAddress: stock?.address }),
       });
       const body = await res.json();
       setMessages([...next, { role: "assistant", content: body.reply || body.error || "Stock Buddy couldn't answer that. Try again, or ask another way." }]);
@@ -108,14 +119,16 @@ export function Chat({ stock, history }: { stock?: Stock; history?: [Msg[], (m: 
           <Logo size={34} />
           <span>
             <h3>Ask Stock Buddy</h3>
-            <span className="muted small">Checks live prices and prepares trades. You approve them.</span>
+            <span className="muted small">Checks live prices, prepares trades and watches price gaps. You approve every trade.</span>
           </span>
         </span>
         {mode && <span className="pill tiny">{mode === "agent" ? "Order ready" : mode === "ai" ? "AI answer" : mode === "guard" ? "No advice" : "Answer"}</span>}
       </div>
       <div className="chat-log" aria-live="polite" ref={logRef}>
         {messages.length === 0 && <p className="chat-empty">Ask for a price, like &quot;what is the price of {stock ? stock.ticker : "NVDA"}?&quot;, or say what you want to do, like &quot;buy $5 of {stock ? stock.ticker : "NVIDIA"}&quot;. You can also ask how {stock ? `${stock.symbol} works` : "tokenized stocks work"}. I don&apos;t give financial advice.</p>}
-        {messages.map((m, i) => m.price
+        {messages.map((m, i) => m.alert
+          ? <GapAlertSetter key={i} stock={m.alert.stock} preset={m.alert} inChat />
+          : m.price
           ? <PriceCard key={i} stock={m.price} />
           : m.intent
           ? <TradeCard key={i} intent={m.intent} />

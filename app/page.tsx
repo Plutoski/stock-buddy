@@ -14,6 +14,7 @@ import { Logo } from "@/components/Logo.tsx";
 import { GapMeter } from "@/components/landing/GapMeter.tsx";
 import { HowItWorks, PriceWeek, WhatYouOwn, Safety, ProofStrip, Faq } from "@/components/landing/Explainers.tsx";
 import { OrderContext, type PreparedOrder } from "@/components/OrderContext.tsx";
+import { FiredAlerts } from "@/components/GapAlert.tsx";
 import type { LivePrice } from "@/lib/pricing.ts";
 import { rememberRef } from "@/lib/referral.ts";
 
@@ -157,6 +158,7 @@ export default function Home() {
       {data?.source === "sample" && <div className="banner banner-warn">{data.note}</div>}
 
       <main>
+      {live && <FiredAlerts />}
       {showHero && (
         <section className="hero" aria-label="Introduction">
           <div className="wrap hero-grid">
